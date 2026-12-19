@@ -3,6 +3,10 @@
 JXE BR RANK GLORY — Non-Active & Fast Guest Account Generator
 Integrated from Guest Generator reference for JXE Web System.
 Default: 4 accounts, JXE prefix, Non-Active mode.
+
+التعديل المطلوب:
+- تغيير اسم الحساب من JXE_XXXXX إلى Xxmahdi + أرقام صغيرة (Unicode superscript)
+- مثال: Xxmahdi²³⁵⁶ (بدون مسافة بين الاسم والأرقام)
 """
 
 import hmac
@@ -39,6 +43,15 @@ except Exception:
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 ACCOUNTS_FILE = os.path.join(CURRENT_DIR, "accounts.json")
 
+# أرقام صغيرة (Unicode Superscript) لاستخدامها في أسماء الحسابات
+SUPERSCRIPT_DIGITS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+SUPERSCRIPT_MAP = {str(i): SUPERSCRIPT_DIGITS[i] for i in range(10)}
+
+
+def to_superscript(number_str: str) -> str:
+    """تحويل الأرقام العادية إلى أرقام صغيرة (Superscript)."""
+    return "".join(SUPERSCRIPT_MAP.get(ch, ch) for ch in number_str)
+
 
 class Config:
     ACCOUNTS_FILE = ACCOUNTS_FILE
@@ -71,7 +84,9 @@ class Config:
 
     BRAND = "JXE"
     PASSWORD_PREFIX = "JXE"
-    NICK_PREFIX = "JXE"
+    # تم تغيير البادئة إلى Xxmahdi
+    NICK_PREFIX = "Xxmahdi"
+    NICK_BASE = "Xxmahdi"  # الاسم الأساسي للحساب
 
 
 # Regional IP pools for authentic MajorLogin registration
@@ -266,11 +281,18 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
             pass
 
 
-def generate_random_name(prefix: str = "JXE") -> str:
-    clean_pfx = (prefix or "JXE").strip().rstrip("_")
-    chars = string.ascii_uppercase + string.digits
-    suffix = "".join(random.choices(chars, k=5))
-    return f"{clean_pfx}_{suffix}"
+# ==================== دوال توليد الأسماء ====================
+def generate_random_name(prefix: str = "Xxmahdi") -> str:
+    """
+    توليد اسم حساب على شكل: Xxmahdi + أرقام صغيرة (Unicode superscript)
+    مثال: Xxmahdi²³⁵⁶ (بدون مسافة)
+    """
+    base = "Xxmahdi"
+    # توليد 4 أرقام عشوائية (يمكن أن تكون 3 إلى 5 حسب الرغبة)
+    digit_count = 4
+    random_digits = "".join(random.choices(string.digits, k=digit_count))
+    small_digits = to_superscript(random_digits)
+    return f"{base}{small_digits}"
 
 
 def generate_password() -> str:
@@ -552,13 +574,13 @@ class GarenaClient:
             time.sleep(0.3 * (att + 1))
         return None
 
-    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "JXE") -> Optional[str]:
+    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "Xxmahdi") -> Optional[str]:
         base = login_url.rstrip("/")
         url = f"{base}/MajorRegister"
         host_hdr = base.replace("https://", "").replace("http://", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
         field14 = bytes(ord(c) ^ KEYSTREAM[i % 32] for i, c in enumerate(open_id))
-        tag = (prefix or "JXE").strip().rstrip("_")
-        candidates = [name, f"{tag}{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}", f"FF_{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}"]
+        # استخدام الاسم الأساسي Xxmahdi مع أرقام صغيرة
+        candidates = [name, generate_random_name(prefix), f"Xxmahdi{random.randint(1000, 9999)}"]
         for cand in candidates:
             fields = {
                 1: cand,
@@ -751,7 +773,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "JXE",
+        prefix: str = "Xxmahdi",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -813,6 +835,7 @@ class AccountGenerator:
                 }
 
                 # 3. Payloads & MajorRegister
+                # اسم الحساب بصيغة Xxmahdi + أرقام صغيرة
                 nick = generate_random_name(prefix)
                 mreg_nick = api.major_register(release_v, access_token, open_id, nick, Config.GAME_VERSION, login_url, lang, prefix=prefix)
                 if not mreg_nick:
@@ -1014,12 +1037,12 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "JXE",
+        prefix: str = "Xxmahdi",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
         """
-        Generate multiple accounts concurrently (Default: 4 accounts, JXE prefix, Active mode).
+        Generate multiple accounts concurrently (Default: 4 accounts, Xxmahdi prefix, Active mode).
         """
         results: List[Dict[str, Any]] = []
         cb_lock = threading.Lock()
@@ -1030,10 +1053,10 @@ class AccountGenerator:
                     callback(msg)
 
         mode_label = "Active" if active_mode else "Non-Active"
-        _emit(f"Initializing JXE {mode_label} Guest Generation ({count} accounts, Region: {region})...")
+        _emit(f"Initializing Xxmahdi {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int) -> Optional[Dict[str, Any]]:
-            _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
+            _emit(f"[Account {idx}/{count}] Generating guest credentials (Xxmahdi)...")
             acc = cls.create_one(region=region, prefix=prefix, active_mode=active_mode, callback=_emit)
             if acc:
                 _emit(f"[OK] [Account {idx}/{count}] Created: {acc.get('name')} | UID: {acc.get('uid')} | Status: {acc.get('status')}")
@@ -1056,17 +1079,18 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        _emit(f"Generated {len(results)}/{count} JXE accounts successfully.")
+        _emit(f"Generated {len(results)}/{count} Xxmahdi accounts successfully.")
         return results
 
 
 if __name__ == "__main__":
     print("=" * 60)
     print("  JXE BR RANK GLORY — GUEST ACCOUNT GENERATOR")
+    print("  (أسماء الحسابات: Xxmahdi + أرقام صغيرة)")
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="JXE", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="Xxmahdi", callback=_print_cb)
     print(f"\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
